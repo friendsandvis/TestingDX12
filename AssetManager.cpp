@@ -280,6 +280,21 @@ void Model::Draw(DX12Commandlist& renderingcmdlist, CameraMatriciesData camData,
 		renderingcmdlist->DrawInstanced(m_verticies.size(), instanceCount, 0, 0);
 	}
 }
+
+void Model::UpdateTransformConsts(CameraMatriciesData camData, bool usemodelmatrix)
+{
+	XMMATRIX mvp = camData.vpMat;
+	if (usemodelmatrix)
+	{
+		mvp = XMMatrixMultiply(m_transform, camData.vpMat);
+	}
+	m_shadertransformconsts.mvp = mvp;
+	m_shadertransformconsts.model = m_transform;
+	m_shadertransformconsts.view = camData.viewMat;
+	m_shadertransformconsts.projection = camData.projectionMat;
+	SHADERTRANSFORMCONSTANTSSTRUCT& camConstData_Arr = m_shadertransformconstsArray[m_shadertransformconstsIdx];
+	camConstData_Arr = m_shadertransformconsts;
+}
 /*void Model::Draw(DX12Commandlist& renderingcmdlist, CameraMatriciesData camMatData, UINT mvpmatrixrootparamindex, UINT materialconstsrootparamindex, bool usemodelmatrix, bool setmvpmatrix, bool supportmaterial, unsigned int instanceCount)
 {
 	if (!m_Allowrender)
@@ -782,6 +797,35 @@ void CompoundModel::Draw(DX12Commandlist& renderingcmdlist, CameraMatriciesData 
 			nonOpaqueModels.push_back(m_models[i]);
 		}
 	}
+	//update transform constants for all models
+	{
+		//update data in buffer
+		BufferMapParams camConstwriteparams = {};
+		camConstwriteparams.range.Begin = 0;
+		camConstwriteparams.range.End = camConstBuffer.GetSize();
+		void* camConstBuffMapped = camConstBuffer.Map(camConstwriteparams);
+		unsigned sizebuffer = camConstBuffer.GetSize();
+		unsigned arraySize = m_modeltransformConsts.size() * sizeof(SHADERTRANSFORMCONSTANTSSTRUCT);
+		memcpy(camConstBuffMapped, m_modeltransformConsts.data(), camConstBuffer.GetSize());
+		camConstBuffer.UnMap(camConstwriteparams);
+
+	}
+	if (drawOpaque)
+	{
+		for (size_t i = 0; i < opaqueModels.size(); i++)
+		{
+			opaqueModels[i]->UpdateTransformConsts(camData, true);
+		}
+	}
+	if (drawNonOpaque)
+	{
+		for (size_t i = 0; i < nonOpaqueModels.size(); i++)
+		{
+			nonOpaqueModels[i]->UpdateTransformConsts(camData, true);
+		}
+	}
+	//update cam constantbuffer with all transform constants for all models
+	// 
 	//draw opaque models
 	if (drawOpaque)
 	{

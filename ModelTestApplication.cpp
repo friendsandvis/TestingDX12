@@ -127,7 +127,8 @@ void ModelTestApplication::Render()
 
 void ModelTestApplication::InitExtras()
 {
-	BasicModelManager::InitCamConstBuffer(m_creationdevice, m_CamConstBuffer);
+	unsigned int numTransformConstants = 1;
+	//BasicModelManager::InitCamConstBuffer(m_creationdevice, m_CamConstBuffer);
 	BasicModelManager::LoadModel(m_creationdevice,"models/cube.dae",m_loadedmodel,VERTEXVERSION2);
 #ifdef USECONFERENCEROOMCOMPOUNDMODEL
 	float scalefactor = 0.01f;
@@ -153,7 +154,16 @@ void ModelTestApplication::InitExtras()
 	m_loadedcompoundmodel.m_supportNonOpaqueMaterial = false;
 
 	m_loadedcompoundmodel.Extratransform(scalemat);
+	numTransformConstants = static_cast<unsigned int>(m_loadedcompoundmodel.GetModels().size());
 #endif//defined(USEREVOLVERMODEL)
+	{
+		DX12ResourceCreationProperties camConstDataBufferProps;
+		DX12Buffer::InitResourceCreationProperties(camConstDataBufferProps);
+		camConstDataBufferProps.resdesc.Width = sizeof(ShaderTransformConstants_GeneralComplete) * numTransformConstants;
+		camConstDataBufferProps.resheapprop.Type = D3D12_HEAP_TYPE_UPLOAD;
+		m_CamConstBuffer.Init(m_creationdevice, camConstDataBufferProps, ResourceCreationMode::COMMITED);
+		m_CamConstBuffer.SetName(L"camConstdatabuffer_Light_Place");
+	}
 
 
 	
