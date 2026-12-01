@@ -134,8 +134,9 @@ public:
 	void Extratransform(XMMATRIX extratransformmat);
 	Model(ModelDataUploadMode uploadmode=NOCOPY);
 	~Model();
-	
-	
+	unsigned int GetTransformConstIdx() { return m_shadertransformconstsIdx;}
+	void SetTransformConstIdx(unsigned int transformConstIdx) { m_shadertransformconstsIdx = transformConstIdx; }
+	void SetTransformConstArray(SHADERTRANSFORMCONSTANTSSTRUCT* transformConstArray) { m_shadertransformconstsArray = transformConstArray; }
 	D3D12_GPU_VIRTUAL_ADDRESS GetVertexBufferGPUVirtualAddress();
 	D3D12_GPU_VIRTUAL_ADDRESS GetIndexBufferGPUVirtualAddress();
 	void Init(ComPtr< ID3D12Device> creationdevice,AssimpLoadedModel& assimpModel,UINT meshindexinassimpmodeltoload,VertexVersion modelvertexversion,bool supportmaterial =false);
@@ -176,6 +177,8 @@ public:
 
 private:
 	SHADERTRANSFORMCONSTANTSSTRUCT m_shadertransformconsts;
+	SHADERTRANSFORMCONSTANTSSTRUCT* m_shadertransformconstsArray;
+	unsigned int m_shadertransformconstsIdx;
 	XMMATRIX m_transform;
 	DX12Buffer m_vertexbuffer, m_indexbuffer,m_vertexuploadbuffer,m_indexuploadbuffer;
 	//verticies are all of a single specialized vertex type and they are all dynamically allocated.
@@ -254,6 +257,7 @@ public:
 	bool NeedToUploadTextures() { return (m_currenttexidxtoupload<m_texturestoupload.size()); }
 	bool NeedToUploadTextureInfos() { return (m_currenttexidxtoupload < m_textureuploadInfos.size()); }
 private:
+	std::vector<SHADERTRANSFORMCONSTANTSSTRUCT> m_modeltransformConsts;
 	void UpdateTexUploadInfoSRVcreationData(vector< ModelMaterial::TextureUploadInfo>& texUploadInfos, DXTexture* targetTexture, D3D12_SHADER_RESOURCE_VIEW_DESC& srvdesc, D3D12_CPU_DESCRIPTOR_HANDLE srvDescHandle);
 };
 

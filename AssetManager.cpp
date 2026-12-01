@@ -256,9 +256,13 @@ void Model::Draw(DX12Commandlist& renderingcmdlist, CameraMatriciesData camData,
 	m_shadertransformconsts.model = m_transform;
 	m_shadertransformconsts.view = camData.viewMat;
 	m_shadertransformconsts.projection = camData.projectionMat;
-	CameraMatriciesData camConstData;
+	SHADERTRANSFORMCONSTANTSSTRUCT& camConstData_Arr = m_shadertransformconstsArray[m_shadertransformconstsIdx];
+	camConstData_Arr = m_shadertransformconsts;
+	//CameraMatriciesData camConstData;
 
 	//update buffer for camconst
+	
+	//remove this to replace by a single update possibally before any model draw in compound model
 	{
 		BasicModelManager::UpdateCamConstBufferForModel(*this, m_shadertransformconsts, camConstBuffer);
 	}
@@ -981,9 +985,14 @@ void CompoundModel::Init(ComPtr< ID3D12Device> creationdevice, AssimpLoadedModel
 	m_supportmaterial = supportmaterial;
 	//init models and gather information required to build up the texture table(diffuse textures only for now)
 	unsigned int numsrvrequired = 0;
+	m_modeltransformConsts.resize(assimpModel.m_meshes.size());
 	for (size_t i = 0; i < assimpModel.m_meshes.size(); i++)
 	{
 		Model* amodel = new Model(m_datauploadmode);
+		//set transformconstant data
+		amodel->SetTransformConstArray(m_modeltransformConsts.data());
+		amodel->SetTransformConstIdx(static_cast<unsigned int>(i));
+
 		amodel->SetTexPath(m_texfilepath);
 		amodel->Init(creationdevice, assimpModel, (UINT)i, modelvertexversion,m_supportmaterial);
 		if (m_supportmaterial)
