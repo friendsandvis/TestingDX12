@@ -1430,12 +1430,12 @@ D3D12_ROOT_PARAMETER BasicModelManager::BuildBasicCameraDataRootConstantParamete
 		rootParamCamConst.Constants.RegisterSpace = 0;
 		rootParamCamConst.Constants.ShaderRegister = 0;
 	}
-	//init as cbv
+	//init as srv for structured buffer
 	else
 	{
-		rootParamCamConst.ParameterType = D3D12_ROOT_PARAMETER_TYPE::D3D12_ROOT_PARAMETER_TYPE_CBV;
-		rootParamCamConst.Descriptor.ShaderRegister = 0;
-		rootParamCamConst.Descriptor.RegisterSpace = 0;
+		rootParamCamConst.ParameterType = D3D12_ROOT_PARAMETER_TYPE::D3D12_ROOT_PARAMETER_TYPE_SRV;
+		rootParamCamConst.Descriptor.ShaderRegister = 1;
+		rootParamCamConst.Descriptor.RegisterSpace = 1;
 	}
 
 	return rootParamCamConst;

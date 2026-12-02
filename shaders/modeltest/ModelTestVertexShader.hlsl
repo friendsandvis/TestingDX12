@@ -13,8 +13,12 @@ struct VSConstants
 	matrix view;
 	matrix projection;
 };
-ConstantBuffer<VSConstants> vertexconsts:register(b0);
-
+struct TransformSimpleConstant
+{
+	
+}
+StructuredBuffer<VSConstants> vertexconsts:register(t1, space1);
+ConstantBuffer<TransformSimpleConstant> matconsts:register(b2,space0);
 struct VSOut
 {
     float4 pos : SV_Position;
