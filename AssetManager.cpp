@@ -797,19 +797,6 @@ void CompoundModel::Draw(DX12Commandlist& renderingcmdlist, CameraMatriciesData 
 			nonOpaqueModels.push_back(m_models[i]);
 		}
 	}
-	//update transform constants for all models
-	{
-		//update data in buffer
-		BufferMapParams camConstwriteparams = {};
-		camConstwriteparams.range.Begin = 0;
-		camConstwriteparams.range.End = camConstBuffer.GetSize();
-		void* camConstBuffMapped = camConstBuffer.Map(camConstwriteparams);
-		unsigned sizebuffer = camConstBuffer.GetSize();
-		unsigned arraySize = m_modeltransformConsts.size() * sizeof(SHADERTRANSFORMCONSTANTSSTRUCT);
-		memcpy(camConstBuffMapped, m_modeltransformConsts.data(), camConstBuffer.GetSize());
-		camConstBuffer.UnMap(camConstwriteparams);
-
-	}
 	if (drawOpaque)
 	{
 		for (size_t i = 0; i < opaqueModels.size(); i++)
@@ -824,8 +811,19 @@ void CompoundModel::Draw(DX12Commandlist& renderingcmdlist, CameraMatriciesData 
 			nonOpaqueModels[i]->UpdateTransformConsts(camData, true);
 		}
 	}
-	//update cam constantbuffer with all transform constants for all models
-	// 
+	//update transform constants for all models
+	{
+		//update data in buffer
+		BufferMapParams camConstwriteparams = {};
+		camConstwriteparams.range.Begin = 0;
+		camConstwriteparams.range.End = camConstBuffer.GetSize();
+		void* camConstBuffMapped = camConstBuffer.Map(camConstwriteparams);
+		unsigned sizebuffer = camConstBuffer.GetSize();
+		unsigned arraySize = m_modeltransformConsts.size() * sizeof(SHADERTRANSFORMCONSTANTSSTRUCT);
+		memcpy(camConstBuffMapped, m_modeltransformConsts.data(), camConstBuffer.GetSize());
+		camConstBuffer.UnMap(camConstwriteparams);
+
+	}
 	//draw opaque models
 	if (drawOpaque)
 	{
