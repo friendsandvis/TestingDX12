@@ -109,15 +109,17 @@ void ModelTestApplication::Render()
 		//draw opaque models only with opaque pso and switch to alpha blending pso to render non opaque data
 		//constant buffer set as root CBV before drawing and the buffer itself is updated inside draw
 		m_primarycmdlist->SetGraphicsRootConstantBufferView(0, m_CamConstBuffer.GetResource()->GetGPUVirtualAddress());
+		m_primarycmdlist->SetGraphicsRootShaderResourceView(0, m_CamConstBuffer.GetResource()->GetGPUVirtualAddress());
 		m_loadedcompoundmodel.Draw(m_primarycmdlist, m_maincamera.GetMatData(), m_CamConstBuffer, 2, true, false);
 		m_primarycmdlist->SetPipelineState(m_pso_alphablending.GetPSO());
 		m_primarycmdlist->SetGraphicsRootSignature(m_pso_alphablending.GetRootSignature());
+		m_primarycmdlist->SetGraphicsRootShaderResourceView(0, m_CamConstBuffer.GetResource()->GetGPUVirtualAddress());
 		m_loadedcompoundmodel.Draw(m_primarycmdlist, m_maincamera.GetMatData(), m_CamConstBuffer, 2,false, true);
 	}
 	else
 	{
 		//m_loadedcompoundmodel.Draw(m_primarycmdlist, vpmat, 0, 2, true, true);//old way unsupported by shader.
-		m_primarycmdlist->SetGraphicsRootConstantBufferView(0, m_CamConstBuffer.GetResource()->GetGPUVirtualAddress());
+		m_primarycmdlist->SetGraphicsRootShaderResourceView(0, m_CamConstBuffer.GetResource()->GetGPUVirtualAddress());
 		m_loadedcompoundmodel.Draw(m_primarycmdlist, m_maincamera.GetMatData(), m_CamConstBuffer, 2, true, true);
 	}
 	
@@ -147,7 +149,7 @@ void ModelTestApplication::InitExtras()
 	BasicModelManager::LoadModel(m_creationdevice, "models/cubes2.dae", m_loadedcompoundmodel, VERTEXVERSION2);
 #endif // USECUBEMODEL
 #if defined(USEREVOLVERMODEL)
-	float scalefactor = 1.0f;
+	float scalefactor = 0.5f;
 	XMMATRIX scalemat = XMMatrixScalingFromVector(XMVectorSet(scalefactor, scalefactor, scalefactor, 1.0f));
 	BasicModelManager::LoadModel(m_creationdevice, "models/revolver/scene.gltf", m_loadedcompoundmodel, VERTEXVERSION3, L"textures/modeltextures/revolver/", true);
 	//revolver model has albedo as png but it is not expected to be rendered by alphablending.
@@ -270,7 +272,12 @@ void ModelTestApplication::InitPSO()
 		rootparam2.Constants.ShaderRegister = 1;
 		rootparams.push_back(rootparam2);
 		D3D12_ROOT_PARAMETER rootparam3 = {};
-
+		rootparam3.ParameterType = D3D12_ROOT_PARAMETER_TYPE_32BIT_CONSTANTS;
+		rootparam3.ShaderVisibility = D3D12_SHADER_VISIBILITY_VERTEX;
+		rootparam3.Constants.Num32BitValues = sizeof(EssentialTransformConstants) / 4;
+		rootparam3.Constants.RegisterSpace = 0;
+		rootparam3.Constants.ShaderRegister = 2;
+		rootparams.push_back(rootparam3);
 		
 		vector<D3D12_STATIC_SAMPLER_DESC> staticsamplers;
 		{

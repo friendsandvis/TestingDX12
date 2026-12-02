@@ -13,12 +13,12 @@ struct VSConstants
 	matrix view;
 	matrix projection;
 };
-struct TransformSimpleConstant
+struct EssentialTransformConstant
 {
-	
-}
+	uint transformConstIdx;
+};
 StructuredBuffer<VSConstants> vertexconsts:register(t1, space1);
-ConstantBuffer<TransformSimpleConstant> matconsts:register(b2,space0);
+ConstantBuffer<EssentialTransformConstant> transformconsts:register(b2,space0);
 struct VSOut
 {
     float4 pos : SV_Position;
@@ -32,10 +32,10 @@ VSOut main(VSIn input)
     VSOut output;
 
 		
-		
-		output.pos =mul(vertexconsts.mvp,float4(input.vpos,1.0f));
+		VSConstants transformConsts_touse = vertexconsts[transformconsts.transformConstIdx];
+		output.pos =mul(transformConsts_touse.mvp,float4(input.vpos,1.0f));
 		output.normal=normalize(input.normal);
-		output.pixelpos = mul(vertexconsts.model,float4(input.vpos,1.0f));
+		output.pixelpos = mul(transformConsts_touse.model,float4(input.vpos,1.0f));
 		output.uv=input.vuv;
 
     return output;

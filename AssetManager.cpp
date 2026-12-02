@@ -260,11 +260,11 @@ void Model::Draw(DX12Commandlist& renderingcmdlist, CameraMatriciesData camData,
 	camConstData_Arr = m_shadertransformconsts;
 	//CameraMatriciesData camConstData;
 
-	//update buffer for camconst
-	
+	//set model level transform constant(3 is known root index for essential transform const in model test app)
+	renderingcmdlist->SetGraphicsRoot32BitConstants(3, sizeof(m_EssentialTransformconsts) / 4, &m_EssentialTransformconsts, 0);
 	//remove this to replace by a single update possibally before any model draw in compound model
 	{
-		BasicModelManager::UpdateCamConstBufferForModel(*this, m_shadertransformconsts, camConstBuffer);
+		//BasicModelManager::UpdateCamConstBufferForModel(*this, m_shadertransformconsts, camConstBuffer);
 	}
 	if (supportmaterial)
 	{
@@ -436,6 +436,8 @@ void Model::InitIndexBuffer(ComPtr< ID3D12Device> creationdevice,vector<unsigned
 
 void Model::Init(ComPtr< ID3D12Device> creationdevice, AssimpLoadedModel& assimpModel, UINT meshindexinassimpmodeltoload, VertexVersion modelvertexversion, bool supportmaterial)
 {
+	m_shadertransformconstsIdx = meshindexinassimpmodeltoload;
+	m_EssentialTransformconsts.transformConstIdx = m_shadertransformconstsIdx;
 	SetVertexVersionUsed(modelvertexversion);
 	vector<VertexBase*> verticies;
 	AssimpLoadedMesh& meshtoload = assimpModel.m_meshes[meshindexinassimpmodeltoload];

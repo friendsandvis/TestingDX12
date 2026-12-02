@@ -37,7 +37,10 @@ struct ShaderTransformConstants_GeneralComplete
 	XMMATRIX view;
 	XMMATRIX projection;
 };
-
+struct EssentialTransformConstants
+{
+	unsigned int transformConstIdx;
+};
 //forwarddeclare
 struct CameraMatriciesData;
 class DX12Commandlist;
@@ -180,6 +183,7 @@ private:
 	SHADERTRANSFORMCONSTANTSSTRUCT m_shadertransformconsts;
 	SHADERTRANSFORMCONSTANTSSTRUCT* m_shadertransformconstsArray;
 	unsigned int m_shadertransformconstsIdx;
+	EssentialTransformConstants m_EssentialTransformconsts;
 	XMMATRIX m_transform;
 	DX12Buffer m_vertexbuffer, m_indexbuffer,m_vertexuploadbuffer,m_indexuploadbuffer;
 	//verticies are all of a single specialized vertex type and they are all dynamically allocated.
