@@ -3,8 +3,8 @@
 //conference.obj model cannot be submitted need to copy it manually in models directory from web everytime taking a fresh project code setup
 //#define USECONFERENCEROOMCOMPOUNDMODEL
 //#define USETESTBASICMODELCUBE
-//#define USESPHONZAMODEL
-#define USEREVOLVERMODEL
+#define USESPHONZAMODEL
+//#define USEREVOLVERMODEL
 //#define USECUBEMODEL
 
 
@@ -156,11 +156,11 @@ void ModelTestApplication::InitExtras()
 	m_loadedcompoundmodel.m_supportNonOpaqueMaterial = false;
 
 	m_loadedcompoundmodel.Extratransform(scalemat);
-	numTransformConstants = static_cast<unsigned int>(m_loadedcompoundmodel.GetModels().size());
 #endif//defined(USEREVOLVERMODEL)
 	{
 		DX12ResourceCreationProperties camConstDataBufferProps;
 		DX12Buffer::InitResourceCreationProperties(camConstDataBufferProps);
+		numTransformConstants = static_cast<unsigned int>(m_loadedcompoundmodel.GetModels().size());
 		camConstDataBufferProps.resdesc.Width = sizeof(ShaderTransformConstants_GeneralComplete) * numTransformConstants;
 		camConstDataBufferProps.resheapprop.Type = D3D12_HEAP_TYPE_UPLOAD;
 		m_CamConstBuffer.Init(m_creationdevice, camConstDataBufferProps, ResourceCreationMode::COMMITED);
