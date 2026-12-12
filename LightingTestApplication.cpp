@@ -65,6 +65,7 @@ void LightingTestApplication::PreRenderUpdate()
 
 void LightingTestApplication::Render()
 {
+	//add plane for light testing.
 	m_primarycmdlist.Reset(false, true, m_frameIdx);
 	bool uploadModelTextureData = false;
 #if defined(USESPHONZAMODEL) || defined(USEREVOLVERMODEL)
