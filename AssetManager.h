@@ -269,7 +269,7 @@ private:
 class BasicModelManager
 {
 public:
-	static void InitPlaneModel(ComPtr< ID3D12Device> creationdevice, Model& planemodel);
+	static void InitPlaneModel(ComPtr< ID3D12Device> creationdevice, Model& planemodel, VertexVersion vertexVersion = VertexVersion::VERTEXVERSION0);
 	static void InitCubeModel(ComPtr< ID3D12Device> creationdevice, Model& cubemodel, VertexVersion vertexVersion = VertexVersion::VERTEXVERSION0);
 	static void InitTriangleModel(ComPtr< ID3D12Device> creationdevice, Model& trianglemodel);
 	static void LoadModel(ComPtr< ID3D12Device> creationdevice,std::string modelfilepath, Model& outmodel, VertexVersion requiredvertexversion);
@@ -281,6 +281,7 @@ public:
 	static void InitCamConstBuffer(ComPtr< ID3D12Device> creationDevice, DX12Buffer& camConstBuffer);
 private:
 	static void GetPlaneVerticiesV0(vector<VertexBase*>& outverticies);
+	static void GetPlaneVerticiesV3(vector<VertexBase*>& outverticies);
 	static void GetCubeVerticiesV0(vector<VertexBase*>& outverticies);
 	static void GetCubeVerticiesV3(vector<VertexBase*>& outverticies);
 	static void GetTriangleVerticiesV0(vector<VertexBase*>& outverticies);

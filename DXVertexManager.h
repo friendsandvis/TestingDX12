@@ -77,6 +77,13 @@ public:
 	{
 		m_vertversion = VertexVersion::VERTEXVERSION2;
 	}
+	VetexV2(XMFLOAT3 position, XMFLOAT3 normal)
+	{
+		m_vertversion = VertexVersion::VERTEXVERSION2;
+		m_position = position;
+		m_normal = normal;
+
+	}
 };
 
 class VertexV3 :public VertexBase
@@ -85,6 +92,14 @@ public:
 	VertexV3()
 	{
 		m_vertversion = VertexVersion::VERTEXVERSION3;
+	}
+	VertexV3(XMFLOAT3 position, XMFLOAT3 normal, XMFLOAT2 uv)
+	{
+		m_vertversion = VertexVersion::VERTEXVERSION3;
+		m_position = position;
+		m_normal = normal;
+		m_uv = uv;
+
 	}
 	XMFLOAT3 m_position;
 	XMFLOAT3 m_normal;

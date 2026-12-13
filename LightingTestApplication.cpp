@@ -16,7 +16,8 @@ LightingTestApplication::LightingTestApplication()
 	m_loadedcompoundmodel(ModelDataUploadMode::COPY),
 	m_cubemodel_simpleLight(ModelDataUploadMode::COPY),
 	m_boxtextureDiffuse(nullptr),
-	m_boxtextureSpec(nullptr)
+	m_boxtextureSpec(nullptr),
+	m_planemodel(ModelDataUploadMode::COPY)
 {
 	m_boxMaterialGPUData.diffusetexidx = 0;
 	m_boxMaterialGPUData.normaltexidx = 0;
@@ -492,7 +493,7 @@ void LightingTestApplication::InitExtras()
 
 
 
-
+	BasicModelManager::InitPlaneModel(m_creationdevice, m_planemodel, VertexVersion::VERTEXVERSION3);
 	BasicModelManager::InitCubeModel(m_creationdevice, m_cubemodel_simpleTesting, VertexVersion::VERTEXVERSION3);
 	Model::MaterialConstants cubeMaterialConstants = m_cubemodel_simpleTesting.GetMaterialConstants();
 	cubeMaterialConstants.texsrvidx = 0;//arbatary unused for test cube model.

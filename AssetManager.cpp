@@ -137,13 +137,22 @@ std::vector<unsigned> planeindicies =
 std::vector<unsigned> triangleindicies =
 {
 	0,1,2
-};
+}; 
 std::vector<VetexV0> planeVertexData_versionV0 =
 {
 	VetexV0({-1.0f, 1.0f, 0.0f}, {0.0f,0.0f}),//0
 	VetexV0({-1.0f,-1.0f,0.0f}, {0.0f,1.0f}),//1
 	VetexV0({1.0f,-1.0f,0.0f},  {1.0f,1.0f}),//2
 	VetexV0({1.0f,1.0f,0.0f},   {1.0f,0.0f}),//3
+
+};
+
+std::vector<VertexV3> planeVertexData_versionV3 =
+{
+	VertexV3({-1.0f, 1.0f, 0.0f},{0.0f,0.0f,1.0f}, { 0.0f,0.0f }),//0
+	VertexV3({-1.0f,-1.0f,0.0f} ,{ 0.0f,0.0f,1.0f }, {0.0f,1.0f}),//1
+	VertexV3({1.0f,-1.0f,0.0f} ,{ 0.0f,0.0f,1.0f },  {1.0f,1.0f}),//2
+	VertexV3({1.0f,1.0f,0.0f} ,{ 0.0f,0.0f,1.0f },   {1.0f,0.0f}),//3
 
 };
 //repesentation of a single mesh vertex
@@ -1240,13 +1249,22 @@ void CompoundModel::UpdateTexUploadInfoSRVcreationData(vector< ModelMaterial::Te
 
 
 
-void BasicModelManager::InitPlaneModel(ComPtr< ID3D12Device> creationdevice, Model& planemodel)
+void BasicModelManager::InitPlaneModel(ComPtr< ID3D12Device> creationdevice, Model& planemodel, VertexVersion vertexVersion)
 {
 	vector<VertexBase*> verticies;
-	GetPlaneVerticiesV0(verticies);
-	planemodel.SetVertexVersionUsed(VertexVersion::VERTEXVERSION0);
-	planemodel.InitVertexBuffer(creationdevice, verticies);
-	planemodel.InitIndexBuffer(creationdevice, planeindicies);
+	if (vertexVersion == VertexVersion::VERTEXVERSION0)
+	{
+		GetPlaneVerticiesV0(verticies);
+		planemodel.SetVertexVersionUsed(VertexVersion::VERTEXVERSION0);
+		planemodel.InitVertexBuffer(creationdevice, verticies);
+		planemodel.InitIndexBuffer(creationdevice, planeindicies);
+	}
+	else if (vertexVersion == VertexVersion::VERTEXVERSION3)
+	{
+		GetPlaneVerticiesV3(verticies);
+		planemodel.SetVertexVersionUsed(VertexVersion::VERTEXVERSION3);
+		planemodel.InitVertexBuffer(creationdevice, verticies);
+	}
 	planemodel.UploadModelDatatoBuffers();
 }
 void BasicModelManager::InitCubeModel(ComPtr< ID3D12Device> creationdevice, Model& cubemodel, VertexVersion vertexVersion)
@@ -1322,6 +1340,46 @@ void BasicModelManager::GetPlaneVerticiesV0(vector<VertexBase*>& outverticies)
 		outverticies.push_back(vert);
 	}
 
+}
+
+void BasicModelManager::GetPlaneVerticiesV3(vector<VertexBase*>& outverticies)
+{
+	/*
+	//0(left-top)
+	VetexV0* vert = new VetexV0();
+	vert->m_position = { -1.0f, 1.0f, 0.0f };
+	vert->m_uv = { 0.0f,0.0f };
+	outverticies.push_back(vert);
+	//1(left-bottom)
+	vert = new VetexV0();
+	vert->m_position = { -1.0f,-1.0f,0.0f };
+	vert->m_uv = { 0.0f,1.0f };
+	outverticies.push_back(vert);
+	//2(right-bottom)
+	vert = new VetexV0();
+	vert->m_position = { 1.0f,-1.0f,0.0f };
+	vert->m_uv = { 1.0f,1.0f };
+	outverticies.push_back(vert);
+	//3(right-top)
+	vert = new VetexV0();
+	vert->m_position = { 1.0f,1.0f,0.0f };
+	vert->m_uv = { 1.0f,0.0f };
+	outverticies.push_back(vert);
+	*/
+	//use verticies from plane verticies vector
+	/*for (const VetexV0& v : planeVertexData_versionV0)
+	{
+		VertexV3* vert = new VertexV3();
+		(*vert) = v;
+		outverticies.push_back(vert);
+	}*/
+	//use verticies from plane verticies vector
+	for (const VertexV3& v : planeVertexData_versionV3)
+	{
+		VertexV3* vert = new VertexV3();
+		(*vert) = v;
+		outverticies.push_back(vert);
+	}
 }
 
 void BasicModelManager::GetCubeVerticiesV0(vector<VertexBase*>& outverticies)
