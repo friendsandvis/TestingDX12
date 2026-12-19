@@ -226,7 +226,7 @@ float4 main(VSOut psin) : SV_TARGET0
 			finallit = customMatconsts.ambient.xyz;
 		}
 		float4 finalOut = float4(finallit,1.0f);
-		return finalOut;
+		return float4(0.0f,1.0f,0.0f,1.0f);//finalOut;
 	}
 
 	//float4 diffusecol=textures[mattmp.diffusetexidx].Sample(simplesampler,uvnew);

@@ -8,6 +8,7 @@
 #include"CameraMovementManager.h"
 using namespace DirectX;
 #define NUMCUBESTORENDER 2
+#define PLANESTORENDER 1
 class LightingTestApplication :public DX12ApplicationManagerBase
 {
 public:

@@ -1264,6 +1264,7 @@ void BasicModelManager::InitPlaneModel(ComPtr< ID3D12Device> creationdevice, Mod
 		GetPlaneVerticiesV3(verticies);
 		planemodel.SetVertexVersionUsed(VertexVersion::VERTEXVERSION3);
 		planemodel.InitVertexBuffer(creationdevice, verticies);
+		planemodel.InitIndexBuffer(creationdevice, planeindicies);
 	}
 	planemodel.UploadModelDatatoBuffers();
 }

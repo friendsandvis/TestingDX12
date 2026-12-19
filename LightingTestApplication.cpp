@@ -179,7 +179,7 @@ void LightingTestApplication::Render()
 		}
 		UpdateCamConstBufferForModel(m_cubemodel_simpleLight, camMatData, m_CamConstBuffer_light_Place);
 		m_primarycmdlist->SetGraphicsRootConstantBufferView(0, m_CamConstBuffer_light_Place.GetResource()->GetGPUVirtualAddress());
-		m_cubemodel_simpleLight.Draw(m_primarycmdlist, vpmat, 0, 2, false, false, true);
+		//m_cubemodel_simpleLight.Draw(m_primarycmdlist, vpmat, 0, 2, false, false, true);
 		PIXEndEvent(m_primarycmdlist.GetcmdList());
 	}
 	//-------------------------------draw light area debug
@@ -276,7 +276,8 @@ void LightingTestApplication::Render()
 		m_generalOptions.useInstanceData = 1.0f;
 		m_primarycmdlist->SetGraphicsRoot32BitConstants(4, sizeof(m_generalOptions) / 4, &m_generalOptions, 0);
 	}
-			m_cubemodel_simpleTesting.Draw(m_primarycmdlist, camMatData, 0, 2, false, false, true,NUMCUBESTORENDER);
+			//m_cubemodel_simpleTesting.Draw(m_primarycmdlist, camMatData, 0, 2, false, false, true,NUMCUBESTORENDER);
+	m_planemodel.Draw(m_primarycmdlist, camMatData, 0, 2, false,true, true, PLANESTORENDER);
 	}
 	PIXEndEvent(m_primarycmdlist.GetcmdList());
 	DXASSERT(m_primarycmdlist->Close())
@@ -327,6 +328,15 @@ void LightingTestApplication::InitExtras()
 			XMVECTOR instanceData_position = (RandomizeInstancePos)? XMVectorSet(0.0f, floatDist_posY(randGenerator), 0.0f, 1.0f) : instancePosPredefined[i];
 			instanceData.modelMat = DXUtils::GetTransformationMatrix(1.0f, instanceData_rotAxis, instanceData_rotAngle, instanceData_position);
 			m_instanceData.push_back(instanceData);
+		}
+		//for test plane 0 render with a custom test transform
+		{
+			CubeInstanceData instanceData{};
+			XMVECTOR instanceData_rotAxis{ 1.0f,0.0f,0.0f };
+			float instanceData_rotAngle =  0.0f;
+			XMVECTOR instanceData_position = {0.0f,0.0f,0.0f,1.0f};
+			instanceData.modelMat = DXUtils::GetTransformationMatrix(150.0f, instanceData_rotAxis, instanceData_rotAngle, instanceData_position);
+			m_instanceData[0] = instanceData;
 		}
 	}
 	//texture map material custom
