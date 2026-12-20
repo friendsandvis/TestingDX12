@@ -6,7 +6,7 @@ DXCamera::DXCamera()
 	m_fovdegree(45.0f),
 	m_aspectratio(0.0f),
 	m_near(0.1f),
-	m_far(100.0f)
+	m_far(1000.0f)
 {
 	m_view = XMMatrixIdentity();
 	m_projection = XMMatrixIdentity();

@@ -8,7 +8,7 @@
 #include"CameraMovementManager.h"
 using namespace DirectX;
 #define NUMCUBESTORENDER 2
-#define PLANESTORENDER 1
+#define NUMPLANESTORENDER 1
 class LightingTestApplication :public DX12ApplicationManagerBase
 {
 public:
@@ -107,7 +107,8 @@ private:
 	DX12Buffer m_testCubeInstanceDataBuffer;
 	DX12Buffer m_CamConstBuffer_light_Place;
 	DX12Buffer m_CamConstBuffer_light_Area;
-	DX12Buffer m_CamConstBuffer_Object;
+	//one foreach frame maybe create a property in buffer itself for use in multiple places easily maybe a dx12 safe buffer for multiframe
+	DX12Buffer m_CamConstBuffer_Object[BACKBUFFERCOUNT];
 	std::vector<LocalLightData> m_localLights;
 	std::vector<CubeInstanceData> m_instanceData;
 	PointLight m_pointLightprimary;
@@ -119,6 +120,7 @@ private:
 	void UpdateLocalLightBufferData();
 	void UpdateInstanceDataBuffer();
 	void UpdateCamConstBufferForModel(Model& aModel,const CameraMatriciesData& camMatData,DX12Buffer& camConstBuffer);
+	void UpdateCamConstBufferCommonModelMat(const CameraMatriciesData& camMatData,DX12Buffer& camConstBuffer,XMMATRIX modelMatrix);
 	LocalLightData GetLocalLightDataFromSpotLight(const SpotLight& spotlight);
 	LocalLightData GetLocalLightDataFromPointLight(const PointLight& pointlight);
 	//its hardcoded hence can be directly resolved

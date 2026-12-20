@@ -74,7 +74,11 @@ void LightingTestApplication::Render()
 #endif //defined(USESPHONZAMODEL) || defined(USEREVOLVERMODEL)
 
 
-
+	// update camera data  buffer common
+	CameraMatriciesData camMatData = m_maincamera.GetMatData();
+	XMMATRIX vpmat = m_maincamera.GetVP();
+	UpdateCamConstBufferCommonModelMat(camMatData, m_CamConstBuffer_Object[m_frameIdx], XMMatrixIdentity());
+	//UpdateCamConstBufferForModel(m_planemodel, camMatData, m_CamConstBuffer_Object);
 	//upload compoundmodel textures over frames or all at once
 	const bool loadModelTextureDataOverFrames = false;
 	if (uploadModelTextureData)
@@ -133,8 +137,6 @@ void LightingTestApplication::Render()
 		m_primarycmdlist->RSSetViewports(1, &aviewport);
 		m_primarycmdlist->RSSetScissorRects(1, &ascissorrect);
 	}
-	CameraMatriciesData camMatData = m_maincamera.GetMatData();
-	XMMATRIX vpmat = m_maincamera.GetVP();
 	//a specialized way to test out model's material(diffuse textures) 
 	if (m_loadedcompoundmodel.SupportMaterial())
 	{
@@ -214,12 +216,14 @@ void LightingTestApplication::Render()
 			UpdateCamConstBufferForModel(m_cubemodel_simpleLight, camMatData, m_CamConstBuffer_light_Place);
 			m_primarycmdlist->SetGraphicsRootConstantBufferView(0, m_CamConstBuffer_light_Place.GetResource()->GetGPUVirtualAddress());
 			//m_cubemodel_simpleLight.Draw(m_primarycmdlist, vpmat, 0, 2, false, false);
-			//draw light area of effect representation onluy for spot light to test
+			//draw light area of effect representation only for spot light to test
 			if(m_testLightType == LIGHTTYPE::SPOTLIGHT)
 			{
+				/* this one is not constructed properly so do not render for now
 				UpdateCamConstBufferForModel(lightAreaDebugModel[m_frameIdx], camMatData, m_CamConstBuffer_light_Area);
 				m_primarycmdlist->SetGraphicsRootConstantBufferView(0, m_CamConstBuffer_light_Area.GetResource()->GetGPUVirtualAddress());
 				lightAreaDebugModel[m_frameIdx].Draw(m_primarycmdlist, vpmat, 0, 2, false, false);
+				*/
 			}
 			PIXEndEvent(m_primarycmdlist.GetcmdList());
 		}
@@ -267,17 +271,28 @@ void LightingTestApplication::Render()
 		m_primarycmdlist->SetGraphicsRoot32BitConstants(2, sizeof(modelcustomMaterialConstants) / 4, &modelcustomMaterialConstants, 0);
 		
 	}
-	{
+	/* {
 		//rendering multiple cubes instanced render
 		UpdateCamConstBufferForModel(m_cubemodel_simpleTesting, camMatData, m_CamConstBuffer_Object);
-		m_primarycmdlist->SetGraphicsRootConstantBufferView(0, m_CamConstBuffer_Object.GetResource()->GetGPUVirtualAddress());
-		//general app options set and passed
+		m_primarycmdlist->SetGraphicsRootConstantBufferView(0, m_CamConstBuffer_Object[m_frameIdx].GetResource()->GetGPUVirtualAddress());
+		m_cubemodel_simpleTesting.Draw(m_primarycmdlist, camMatData, 0, 2, false, false, true, NUMCUBESTORENDER);
+			//general app options set and passed
+		{
+			m_generalOptions.useInstanceData = 1.0f;
+			m_primarycmdlist->SetGraphicsRoot32BitConstants(4, sizeof(m_generalOptions) / 4, &m_generalOptions, 0);
+		}
+	}*/
 	{
 		m_generalOptions.useInstanceData = 1.0f;
 		m_primarycmdlist->SetGraphicsRoot32BitConstants(4, sizeof(m_generalOptions) / 4, &m_generalOptions, 0);
-	}
-			//m_cubemodel_simpleTesting.Draw(m_primarycmdlist, camMatData, 0, 2, false, false, true,NUMCUBESTORENDER);
-	m_planemodel.Draw(m_primarycmdlist, camMatData, 0, 2, false,true, true, PLANESTORENDER);
+		//render planes
+		{
+			//do not care about plane's internal model mat as we use instance data this just allows passing cam mats via cbv bubber set hence do not need to allow set constants in draw call
+			//why use samebuffer again in each frame for update not good option
+			//UpdateCamConstBufferForModel(m_planemodel, camMatData, m_CamConstBuffer_Object);
+			m_primarycmdlist->SetGraphicsRootConstantBufferView(0, m_CamConstBuffer_Object[m_frameIdx].GetResource()->GetGPUVirtualAddress());
+			m_planemodel.Draw(m_primarycmdlist, camMatData, 0, 2, false, false, true, NUMPLANESTORENDER);
+		}
 	}
 	PIXEndEvent(m_primarycmdlist.GetcmdList());
 	DXASSERT(m_primarycmdlist->Close())
@@ -323,9 +338,9 @@ void LightingTestApplication::InitExtras()
 		for (int i = 0; i < NUMCUBESTORENDER; i++)
 		{
 			CubeInstanceData instanceData{};
-			XMVECTOR instanceData_rotAxis{ floatDist_rotAxis(randGenerator),floatDist_rotAxis(randGenerator),floatDist_rotAxis(randGenerator)};
-			float instanceData_rotAngle = (RandomizeInstanceRotAngle)?floatDist_rotAngle(randGenerator) : 0.0f;
-			XMVECTOR instanceData_position = (RandomizeInstancePos)? XMVectorSet(0.0f, floatDist_posY(randGenerator), 0.0f, 1.0f) : instancePosPredefined[i];
+			XMVECTOR instanceData_rotAxis{ floatDist_rotAxis(randGenerator),floatDist_rotAxis(randGenerator),floatDist_rotAxis(randGenerator) };
+			float instanceData_rotAngle = (RandomizeInstanceRotAngle) ? floatDist_rotAngle(randGenerator) : 0.0f;
+			XMVECTOR instanceData_position = (RandomizeInstancePos) ? XMVectorSet(0.0f, floatDist_posY(randGenerator), 0.0f, 1.0f) : instancePosPredefined[i];
 			instanceData.modelMat = DXUtils::GetTransformationMatrix(1.0f, instanceData_rotAxis, instanceData_rotAngle, instanceData_position);
 			m_instanceData.push_back(instanceData);
 		}
@@ -333,9 +348,9 @@ void LightingTestApplication::InitExtras()
 		{
 			CubeInstanceData instanceData{};
 			XMVECTOR instanceData_rotAxis{ 1.0f,0.0f,0.0f };
-			float instanceData_rotAngle =  0.0f;
-			XMVECTOR instanceData_position = {0.0f,0.0f,0.0f,1.0f};
-			instanceData.modelMat = DXUtils::GetTransformationMatrix(150.0f, instanceData_rotAxis, instanceData_rotAngle, instanceData_position);
+			float instanceData_rotAngle = 90.0f;
+			XMVECTOR instanceData_position = { 0.0f,0.0f,-20.0f,1.0f };
+			instanceData.modelMat = DXUtils::GetTransformationMatrix(50.0f, instanceData_rotAxis, instanceData_rotAngle, instanceData_position);
 			m_instanceData[0] = instanceData;
 		}
 	}
@@ -355,7 +370,7 @@ void LightingTestApplication::InitExtras()
 			{
 				wstring texpath = L"textures/lightingtest/";
 				wstring texfullpath = texpath + m_boxtextureDiffuse->GetExternalTextureFileName();
-				DXTexManager::LoadTexture(texfullpath.c_str(), m_boxtextureDiffuse->GetDXImageData(),true);
+				DXTexManager::LoadTexture(texfullpath.c_str(), m_boxtextureDiffuse->GetDXImageData(), true);
 			}
 			{
 				//init and create srv for tex
@@ -372,7 +387,7 @@ void LightingTestApplication::InitExtras()
 			{
 				wstring texpath = L"textures/lightingtest/";
 				wstring texfullpath = texpath + m_boxtextureSpec->GetExternalTextureFileName();
-				DXTexManager::LoadTexture(texfullpath.c_str(), m_boxtextureSpec->GetDXImageData(),true);
+				DXTexManager::LoadTexture(texfullpath.c_str(), m_boxtextureSpec->GetDXImageData(), true);
 			}
 			{
 				//init and create srv for tex
@@ -407,128 +422,134 @@ void LightingTestApplication::InitExtras()
 		//---light area debug represent
 		m_CamConstBuffer_light_Area.Init(m_creationdevice, camConstDataBufferProps, ResourceCreationMode::COMMITED);
 		m_CamConstBuffer_light_Area.SetName(L"camConstdatabuffer_Light_Area");
-		m_CamConstBuffer_Object.Init(m_creationdevice, camConstDataBufferProps, ResourceCreationMode::COMMITED);
-		m_CamConstBuffer_Object.SetName(L"camConstdatabuffer_Object");
-		//create material table srv in the heap created
+		//creatinng buffer for each frame as it updates per frame
+		for (unsigned int i = 0; i < BACKBUFFERCOUNT; i++)
 		{
-			D3D12_SHADER_RESOURCE_VIEW_DESC materialtablebuffersrvdesc = {};
-			materialtablebuffersrvdesc.ViewDimension = D3D12_SRV_DIMENSION::D3D12_SRV_DIMENSION_BUFFER;
-			materialtablebuffersrvdesc.Shader4ComponentMapping = D3D12_DEFAULT_SHADER_4_COMPONENT_MAPPING;
-			materialtablebuffersrvdesc.Format = DXGI_FORMAT::DXGI_FORMAT_UNKNOWN;
-			materialtablebuffersrvdesc.Buffer.FirstElement = 0;
-			materialtablebuffersrvdesc.Buffer.NumElements = static_cast<UINT>(1);
-			materialtablebuffersrvdesc.Buffer.StructureByteStride = sizeof(MaterialDataGPU);
-			m_materialTexDatabuffer.CreateSRV(m_creationdevice, materialtablebuffersrvdesc, m_SRVHeap.GetCPUHandleOffseted(0));
-			
-		}
-		{
-			//upload box custom gpu data
-			BufferMapParams mattablewriteparams = {};
-			mattablewriteparams.range.Begin = 0;
-			mattablewriteparams.range.End = m_materialTexDatabuffer.GetSize();
-			void* mattablebuffmapped = m_materialTexDatabuffer.Map(mattablewriteparams);
-			memcpy(mattablebuffmapped, &m_boxMaterialGPUData, m_materialTexDatabuffer.GetSize());
-			m_materialTexDatabuffer.UnMap(mattablewriteparams);
-		}
-		//locallight data buffer
-		DX12ResourceCreationProperties locallightDataBufferProps;
-		DX12Buffer::InitResourceCreationProperties(locallightDataBufferProps);
-		//restriction for this test app to just use each type of light
-		assert(m_localLights.size() == static_cast<size_t>(LIGHTTYPE::COUNT));
-		locallightDataBufferProps.resdesc.Width = sizeof(LocalLightData) * static_cast<UINT64>(m_localLights.size());
-		locallightDataBufferProps.resheapprop.Type = D3D12_HEAP_TYPE_UPLOAD;
-		m_localLightsBuffer.Init(m_creationdevice, locallightDataBufferProps, ResourceCreationMode::COMMITED);
-		m_localLightsBuffer.SetName(L"locallightdatabuffer");
-		//instance data buffer
-		DX12ResourceCreationProperties instanceDataBufferProps;
-		DX12Buffer::InitResourceCreationProperties(instanceDataBufferProps);
-		instanceDataBufferProps.resdesc.Width = sizeof(CubeInstanceData) * static_cast<UINT64>(m_instanceData.size());
-		instanceDataBufferProps.resheapprop.Type = D3D12_HEAP_TYPE_UPLOAD;
-		m_testCubeInstanceDataBuffer.Init(m_creationdevice, instanceDataBufferProps, ResourceCreationMode::COMMITED);
-		m_testCubeInstanceDataBuffer.SetName(L"testCubeInstanceDataBufffer");
-		//create local light data  buffer srv in the heap created
-		{
-			D3D12_SHADER_RESOURCE_VIEW_DESC locallightbuffersrvdesc = {};
-			locallightbuffersrvdesc.ViewDimension = D3D12_SRV_DIMENSION::D3D12_SRV_DIMENSION_BUFFER;
-			locallightbuffersrvdesc.Shader4ComponentMapping = D3D12_DEFAULT_SHADER_4_COMPONENT_MAPPING;
-			locallightbuffersrvdesc.Format = DXGI_FORMAT::DXGI_FORMAT_UNKNOWN;
-			locallightbuffersrvdesc.Buffer.FirstElement = 0;
-			locallightbuffersrvdesc.Buffer.NumElements = static_cast<UINT>(m_localLights.size());
-			locallightbuffersrvdesc.Buffer.StructureByteStride = sizeof(PointLight);
-			m_localLightsBuffer.CreateSRV(m_creationdevice, locallightbuffersrvdesc, m_SRVHeap.GetCPUHandleOffseted(1));
+			m_CamConstBuffer_Object[i].Init(m_creationdevice, camConstDataBufferProps, ResourceCreationMode::COMMITED);
+			m_CamConstBuffer_Object[i].SetName(L"camConstdatabuffer_Object");
+			//create material table srv in the heap created
+			{
+				D3D12_SHADER_RESOURCE_VIEW_DESC materialtablebuffersrvdesc = {};
+				materialtablebuffersrvdesc.ViewDimension = D3D12_SRV_DIMENSION::D3D12_SRV_DIMENSION_BUFFER;
+				materialtablebuffersrvdesc.Shader4ComponentMapping = D3D12_DEFAULT_SHADER_4_COMPONENT_MAPPING;
+				materialtablebuffersrvdesc.Format = DXGI_FORMAT::DXGI_FORMAT_UNKNOWN;
+				materialtablebuffersrvdesc.Buffer.FirstElement = 0;
+				materialtablebuffersrvdesc.Buffer.NumElements = static_cast<UINT>(1);
+				materialtablebuffersrvdesc.Buffer.StructureByteStride = sizeof(MaterialDataGPU);
+				m_materialTexDatabuffer.CreateSRV(m_creationdevice, materialtablebuffersrvdesc, m_SRVHeap.GetCPUHandleOffseted(0));
+
+			}
+			{
+				//upload box custom gpu data
+				BufferMapParams mattablewriteparams = {};
+				mattablewriteparams.range.Begin = 0;
+				mattablewriteparams.range.End = m_materialTexDatabuffer.GetSize();
+				void* mattablebuffmapped = m_materialTexDatabuffer.Map(mattablewriteparams);
+				memcpy(mattablebuffmapped, &m_boxMaterialGPUData, m_materialTexDatabuffer.GetSize());
+				m_materialTexDatabuffer.UnMap(mattablewriteparams);
+			}
+			//locallight data buffer
+			DX12ResourceCreationProperties locallightDataBufferProps;
+			DX12Buffer::InitResourceCreationProperties(locallightDataBufferProps);
+			//restriction for this test app to just use each type of light
+			assert(m_localLights.size() == static_cast<size_t>(LIGHTTYPE::COUNT));
+			locallightDataBufferProps.resdesc.Width = sizeof(LocalLightData) * static_cast<UINT64>(m_localLights.size());
+			locallightDataBufferProps.resheapprop.Type = D3D12_HEAP_TYPE_UPLOAD;
+			m_localLightsBuffer.Init(m_creationdevice, locallightDataBufferProps, ResourceCreationMode::COMMITED);
+			m_localLightsBuffer.SetName(L"locallightdatabuffer");
+			//instance data buffer
+			DX12ResourceCreationProperties instanceDataBufferProps;
+			DX12Buffer::InitResourceCreationProperties(instanceDataBufferProps);
+			instanceDataBufferProps.resdesc.Width = sizeof(CubeInstanceData) * static_cast<UINT64>(m_instanceData.size());
+			instanceDataBufferProps.resheapprop.Type = D3D12_HEAP_TYPE_UPLOAD;
+			m_testCubeInstanceDataBuffer.Init(m_creationdevice, instanceDataBufferProps, ResourceCreationMode::COMMITED);
+			m_testCubeInstanceDataBuffer.SetName(L"testCubeInstanceDataBufffer");
+			//create local light data  buffer srv in the heap created
+			{
+				D3D12_SHADER_RESOURCE_VIEW_DESC locallightbuffersrvdesc = {};
+				locallightbuffersrvdesc.ViewDimension = D3D12_SRV_DIMENSION::D3D12_SRV_DIMENSION_BUFFER;
+				locallightbuffersrvdesc.Shader4ComponentMapping = D3D12_DEFAULT_SHADER_4_COMPONENT_MAPPING;
+				locallightbuffersrvdesc.Format = DXGI_FORMAT::DXGI_FORMAT_UNKNOWN;
+				locallightbuffersrvdesc.Buffer.FirstElement = 0;
+				locallightbuffersrvdesc.Buffer.NumElements = static_cast<UINT>(m_localLights.size());
+				locallightbuffersrvdesc.Buffer.StructureByteStride = sizeof(PointLight);
+				m_localLightsBuffer.CreateSRV(m_creationdevice, locallightbuffersrvdesc, m_SRVHeap.GetCPUHandleOffseted(1));
+
+			}
+			m_localLightdatabufferNeedUpdate = true;
+			UpdateLocalLightBufferData();
+			//create instance data  buffer srv in the heap created
+			{
+				D3D12_SHADER_RESOURCE_VIEW_DESC instancebufferSRVdesc = {};
+				instancebufferSRVdesc.ViewDimension = D3D12_SRV_DIMENSION::D3D12_SRV_DIMENSION_BUFFER;
+				instancebufferSRVdesc.Shader4ComponentMapping = D3D12_DEFAULT_SHADER_4_COMPONENT_MAPPING;
+				instancebufferSRVdesc.Format = DXGI_FORMAT::DXGI_FORMAT_UNKNOWN;
+				instancebufferSRVdesc.Buffer.FirstElement = 0;
+				instancebufferSRVdesc.Buffer.NumElements = NUMCUBESTORENDER;
+				instancebufferSRVdesc.Buffer.StructureByteStride = sizeof(CubeInstanceData);
+				m_testCubeInstanceDataBuffer.CreateSRV(m_creationdevice, instancebufferSRVdesc, m_SRVHeap.GetCPUHandleOffseted(2));
+
+			}
 
 		}
-		m_localLightdatabufferNeedUpdate = true;
-		UpdateLocalLightBufferData();
-		//create instance data  buffer srv in the heap created
-		{
-			D3D12_SHADER_RESOURCE_VIEW_DESC instancebufferSRVdesc = {};
-			instancebufferSRVdesc.ViewDimension = D3D12_SRV_DIMENSION::D3D12_SRV_DIMENSION_BUFFER;
-			instancebufferSRVdesc.Shader4ComponentMapping = D3D12_DEFAULT_SHADER_4_COMPONENT_MAPPING;
-			instancebufferSRVdesc.Format = DXGI_FORMAT::DXGI_FORMAT_UNKNOWN;
-			instancebufferSRVdesc.Buffer.FirstElement = 0;
-			instancebufferSRVdesc.Buffer.NumElements = NUMCUBESTORENDER;
-			instancebufferSRVdesc.Buffer.StructureByteStride = sizeof(CubeInstanceData);
-			m_testCubeInstanceDataBuffer.CreateSRV(m_creationdevice, instancebufferSRVdesc, m_SRVHeap.GetCPUHandleOffseted(2));
-
-		}
-
-	}
-	BasicModelManager::LoadModel(m_creationdevice, "models/cube.dae", m_loadedmodel, VERTEXVERSION2);
+		BasicModelManager::LoadModel(m_creationdevice, "models/cube.dae", m_loadedmodel, VERTEXVERSION2);
 #ifdef USECONFERENCEROOMCOMPOUNDMODEL
-	float scalefactor = 0.01f;
-	XMMATRIX scalemat = XMMatrixScalingFromVector(XMVectorSet(scalefactor, scalefactor, scalefactor, 1.0f));
-	BasicModelManager::LoadModel(m_creationdevice, "models/conference.obj", m_loadedcompoundmodel, VERTEXVERSION2);
-	m_loadedcompoundmodel.Extratransform(scalemat);
+		float scalefactor = 0.01f;
+		XMMATRIX scalemat = XMMatrixScalingFromVector(XMVectorSet(scalefactor, scalefactor, scalefactor, 1.0f));
+		BasicModelManager::LoadModel(m_creationdevice, "models/conference.obj", m_loadedcompoundmodel, VERTEXVERSION2);
+		m_loadedcompoundmodel.Extratransform(scalemat);
 #endif // USECONFERENCEROOMCOMPOUNDMODEL
 
 
 #if defined(USESPHONZAMODEL)
-	float scalefactor = 1.0f;
-	XMMATRIX scalemat = XMMatrixScalingFromVector(XMVectorSet(scalefactor, scalefactor, scalefactor, 1.0f));
-	BasicModelManager::LoadModel(m_creationdevice, "models/Sponza.gltf", m_loadedcompoundmodel, VERTEXVERSION3, L"textures/modeltextures/sponza/", true);
+		float scalefactor = 1.0f;
+		XMMATRIX scalemat = XMMatrixScalingFromVector(XMVectorSet(scalefactor, scalefactor, scalefactor, 1.0f));
+		BasicModelManager::LoadModel(m_creationdevice, "models/Sponza.gltf", m_loadedcompoundmodel, VERTEXVERSION3, L"textures/modeltextures/sponza/", true);
 #endif//defined(USESPHONZAMODEL)
 #ifdef USECUBEMODEL
-	BasicModelManager::LoadModel(m_creationdevice, "models/cubes2.dae", m_loadedcompoundmodel, VERTEXVERSION2);
+		BasicModelManager::LoadModel(m_creationdevice, "models/cubes2.dae", m_loadedcompoundmodel, VERTEXVERSION2);
 #endif // USECUBEMODEL
 #if defined(USEREVOLVERMODEL)
-	float scalefactor = 0.15f;
-	XMMATRIX scalemat = XMMatrixScalingFromVector(XMVectorSet(scalefactor, scalefactor, scalefactor, 1.0f));
-	BasicModelManager::LoadModel(m_creationdevice, "models/revolver/scene.gltf", m_loadedcompoundmodel, VERTEXVERSION3, L"textures/modeltextures/revolver/", true);
-	//revolver model has albedo as png but it is not expected to be rendered by alphablending.
-	m_loadedcompoundmodel.m_supportNonOpaqueMaterial = false;
+		float scalefactor = 0.15f;
+		XMMATRIX scalemat = XMMatrixScalingFromVector(XMVectorSet(scalefactor, scalefactor, scalefactor, 1.0f));
+		BasicModelManager::LoadModel(m_creationdevice, "models/revolver/scene.gltf", m_loadedcompoundmodel, VERTEXVERSION3, L"textures/modeltextures/revolver/", true);
+		//revolver model has albedo as png but it is not expected to be rendered by alphablending.
+		m_loadedcompoundmodel.m_supportNonOpaqueMaterial = false;
 
-	m_loadedcompoundmodel.Extratransform(scalemat);
+		m_loadedcompoundmodel.Extratransform(scalemat);
 #endif//defined(USEREVOLVERMODEL)
 
 
 
-	BasicModelManager::InitPlaneModel(m_creationdevice, m_planemodel, VertexVersion::VERTEXVERSION3);
-	BasicModelManager::InitCubeModel(m_creationdevice, m_cubemodel_simpleTesting, VertexVersion::VERTEXVERSION3);
-	Model::MaterialConstants cubeMaterialConstants = m_cubemodel_simpleTesting.GetMaterialConstants();
-	cubeMaterialConstants.texsrvidx = 0;//arbatary unused for test cube model.
-	m_cubemodel_simpleTesting.SetMaterialConstants(cubeMaterialConstants);
-	//simple light representation cube
-	BasicModelManager::InitCubeModel(m_creationdevice, m_cubemodel_simpleLight, VertexVersion::VERTEXVERSION3);
-	Model::MaterialConstants SimplelightcubeMaterialConstants = m_cubemodel_simpleLight.GetMaterialConstants();
-	SimplelightcubeMaterialConstants.texsrvidx = 0;//arbatary unused for simplelight cube model.
-	m_cubemodel_simpleLight.SetMaterialConstants(SimplelightcubeMaterialConstants);
-	InitPSO();
-	m_cubemodel_simpleTesting.UploadModelDatatoBuffers();
-	m_loadedmodel.UploadModelDatatoBuffers();
-	m_loadedcompoundmodel.UploadModelDatatoBuffers();
-	m_cubemodel_simpleLight.UploadModelDatatoBuffers();
+		BasicModelManager::InitPlaneModel(m_creationdevice, m_planemodel, VertexVersion::VERTEXVERSION3);
+		BasicModelManager::InitCubeModel(m_creationdevice, m_cubemodel_simpleTesting, VertexVersion::VERTEXVERSION3);
+		Model::MaterialConstants cubeMaterialConstants = m_cubemodel_simpleTesting.GetMaterialConstants();
+		cubeMaterialConstants.texsrvidx = 0;//arbatary unused for test cube model.
+		m_cubemodel_simpleTesting.SetMaterialConstants(cubeMaterialConstants);
+		//simple light representation cube
+		BasicModelManager::InitCubeModel(m_creationdevice, m_cubemodel_simpleLight, VertexVersion::VERTEXVERSION3);
+		Model::MaterialConstants SimplelightcubeMaterialConstants = m_cubemodel_simpleLight.GetMaterialConstants();
+		SimplelightcubeMaterialConstants.texsrvidx = 0;//arbatary unused for simplelight cube model.
+		m_cubemodel_simpleLight.SetMaterialConstants(SimplelightcubeMaterialConstants);
+		InitPSO();
+		m_cubemodel_simpleTesting.UploadModelDatatoBuffers();
+		m_loadedmodel.UploadModelDatatoBuffers();
+		m_loadedcompoundmodel.UploadModelDatatoBuffers();
+		m_cubemodel_simpleLight.UploadModelDatatoBuffers();
+		m_planemodel.UploadModelDatatoBuffers();
 
-	m_uploadcommandlist.Reset();
-	m_loadedmodel.UploadModelDatatoGPUBuffers(m_uploadcommandlist);
-	//m_loadedcompoundmodel.UploadModelDataDefaultTexture(m_uploadcommandlist);
-	m_loadedcompoundmodel.UploadData(m_uploadcommandlist);
-	//m_loadedcompoundmodel.UploadModelTextureData(m_uploadcommandlist);
-	m_cubemodel_simpleTesting.UploadModelDatatoGPUBuffers(m_uploadcommandlist);
-	m_cubemodel_simpleLight.UploadModelDatatoGPUBuffers(m_uploadcommandlist);
-	DXASSERT(m_uploadcommandlist->Close());
-	//upload instance data
-	UpdateInstanceDataBuffer();
+		m_uploadcommandlist.Reset();
+		m_loadedmodel.UploadModelDatatoGPUBuffers(m_uploadcommandlist);
+		//m_loadedcompoundmodel.UploadModelDataDefaultTexture(m_uploadcommandlist);
+		m_loadedcompoundmodel.UploadData(m_uploadcommandlist);
+		//m_loadedcompoundmodel.UploadModelTextureData(m_uploadcommandlist);
+		m_cubemodel_simpleTesting.UploadModelDatatoGPUBuffers(m_uploadcommandlist);
+		m_cubemodel_simpleLight.UploadModelDatatoGPUBuffers(m_uploadcommandlist);
+		m_planemodel.UploadModelDatatoGPUBuffers(m_uploadcommandlist);
+		DXASSERT(m_uploadcommandlist->Close());
+		//upload instance data
+		UpdateInstanceDataBuffer();
+	}
 }
 
 void LightingTestApplication::InitPSO()
@@ -838,6 +859,24 @@ void LightingTestApplication::UpdateCamConstBufferForModel(Model& aModel,const C
 	 camConstBuffer.UnMap(camConstwriteparams);
 	 
 }
+
+void LightingTestApplication::UpdateCamConstBufferCommonModelMat(const CameraMatriciesData& camMatData, DX12Buffer& camConstBuffer, XMMATRIX modelMatrix)
+{
+	ShaderTransformConstants_GeneralComplete camConstData = {};
+	camConstData.model = modelMatrix;
+	camConstData.view = camMatData.viewMat;
+	camConstData.projection = camMatData.projectionMat;
+	camConstData.mvp = XMMatrixMultiply(camConstData.model, camMatData.vpMat);
+	//update data in buffer
+	BufferMapParams camConstwriteparams = {};
+	camConstwriteparams.range.Begin = 0;
+	camConstwriteparams.range.End = camConstBuffer.GetSize();
+	void* camConstBuffMapped = camConstBuffer.Map(camConstwriteparams);
+	memcpy(camConstBuffMapped, &camConstData, camConstBuffer.GetSize());
+	camConstBuffer.UnMap(camConstwriteparams);
+
+}
+
 LightingTestApplication::LocalLightData LightingTestApplication::GetLocalLightDataFromPointLight(const PointLight& pointlight)
 {
 	LocalLightData locallightdata = {};
