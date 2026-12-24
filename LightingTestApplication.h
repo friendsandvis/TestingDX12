@@ -72,6 +72,7 @@ private:
 		XMFLOAT4 diffuse;
 		XMFLOAT4 specular;
 	};
+	//instancedataidx set before drawcall to find instancedata from buffer for draw itself
 	struct GeneralData
 	{
 		XMFLOAT3 lightCol;
@@ -80,7 +81,7 @@ private:
 		float usedirectionallight;
 		float useInstanceData;
 		float testlightType;
-		float padding2;
+		float instanceDataidx;
 		
 	};
 	struct DebugRenderData

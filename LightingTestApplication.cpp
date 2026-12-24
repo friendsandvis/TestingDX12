@@ -8,6 +8,7 @@
 //#define USECUBEMODEL
 #define USECUSTOMMATERIALTEXTURE
 #define RENDERLIGHTAREADEBUG
+#define PLANEINSTANCEDATAIDX NUMCUBESTORENDER
 
 
 LightingTestApplication::LightingTestApplication()
@@ -284,6 +285,8 @@ void LightingTestApplication::Render()
 	}*/
 	{
 		m_generalOptions.useInstanceData = 1.0f;
+		//total instance data count = NUMCUBESTORENDER + 1 plane has it at last hence use NUMCUBESTORENDER asindex
+		m_generalOptions.instanceDataidx = static_cast<float>(PLANEINSTANCEDATAIDX);
 		m_primarycmdlist->SetGraphicsRoot32BitConstants(4, sizeof(m_generalOptions) / 4, &m_generalOptions, 0);
 		//render planes
 		{
@@ -335,8 +338,16 @@ void LightingTestApplication::InitExtras()
 		XMVECTOR instancePosPredefined[NUMCUBESTORENDER];
 		instancePosPredefined[0] = XMVectorSet(0.0f, 0.0f, 0.0f, 1.0f);
 		instancePosPredefined[1] = XMVectorSet(-10.0f, 0.0f, 0.0f, 1.0f);
-		for (int i = 0; i < NUMCUBESTORENDER; i++)
+		//3 instance data pushed total numcubes + 1 custom for plane
+		const int numinstancedata = NUMCUBESTORENDER + 1;
+		for (int i = 0; i < numinstancedata; i++)
 		{
+			if (i == PLANEINSTANCEDATAIDX)
+			{
+				CubeInstanceData instancedataempty;
+				m_instanceData.push_back(instancedataempty);
+				continue;
+			}
 			CubeInstanceData instanceData{};
 			XMVECTOR instanceData_rotAxis{ floatDist_rotAxis(randGenerator),floatDist_rotAxis(randGenerator),floatDist_rotAxis(randGenerator) };
 			float instanceData_rotAngle = (RandomizeInstanceRotAngle) ? floatDist_rotAngle(randGenerator) : 0.0f;
@@ -344,14 +355,15 @@ void LightingTestApplication::InitExtras()
 			instanceData.modelMat = DXUtils::GetTransformationMatrix(1.0f, instanceData_rotAxis, instanceData_rotAngle, instanceData_position);
 			m_instanceData.push_back(instanceData);
 		}
-		//for test plane 0 render with a custom test transform
+		//for test plane 0 render with a custom test transform pushed at last
 		{
 			CubeInstanceData instanceData{};
 			XMVECTOR instanceData_rotAxis{ 1.0f,0.0f,0.0f };
 			float instanceData_rotAngle = 90.0f;
 			XMVECTOR instanceData_position = { 0.0f,0.0f,-20.0f,1.0f };
-			instanceData.modelMat = DXUtils::GetTransformationMatrix(50.0f, instanceData_rotAxis, instanceData_rotAngle, instanceData_position);
-			m_instanceData[0] = instanceData;
+			instanceData.modelMat = DXUtils::GetTransformationMatrix(500.0f, instanceData_rotAxis, instanceData_rotAngle, instanceData_position);
+			//extrainstance data for plane
+			m_instanceData[PLANEINSTANCEDATAIDX] = (instanceData);
 		}
 	}
 	//texture map material custom
@@ -485,7 +497,7 @@ void LightingTestApplication::InitExtras()
 				instancebufferSRVdesc.Shader4ComponentMapping = D3D12_DEFAULT_SHADER_4_COMPONENT_MAPPING;
 				instancebufferSRVdesc.Format = DXGI_FORMAT::DXGI_FORMAT_UNKNOWN;
 				instancebufferSRVdesc.Buffer.FirstElement = 0;
-				instancebufferSRVdesc.Buffer.NumElements = NUMCUBESTORENDER;
+				instancebufferSRVdesc.Buffer.NumElements = static_cast<UINT>(m_instanceData.size());//NUMCUBESTORENDER;
 				instancebufferSRVdesc.Buffer.StructureByteStride = sizeof(CubeInstanceData);
 				m_testCubeInstanceDataBuffer.CreateSRV(m_creationdevice, instancebufferSRVdesc, m_SRVHeap.GetCPUHandleOffseted(2));
 

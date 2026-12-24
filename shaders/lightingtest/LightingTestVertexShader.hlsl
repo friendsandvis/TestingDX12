@@ -26,8 +26,8 @@ struct GeneralData
 	float3 lightDir;
 	float usedirectionallight;
 	float useInstanceData;
-	float padding1;
-	float padding2;
+	float testlightType;
+	float instanceDataidx;
 	
 };
 ConstantBuffer<VSConstants> vertexconsts:register(b0);
@@ -52,7 +52,8 @@ VSOut main(VSIn input)
 		matrix modelMat = vertexconsts.model;
 		if(useInstanceData)
 		{
-			modelMat = instanceData[input.instanceID].model;
+			uint instanceDataIdx = (uint)testLightconsts.instanceDataidx;
+			modelMat = instanceData[instanceDataIdx].model;
 		}
 		mvpRecal = mul(mvpRecal,modelMat);
 		output.pos =mul(mvpRecal,float4(input.vpos,1.0f));
