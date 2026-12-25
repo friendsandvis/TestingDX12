@@ -31,7 +31,7 @@ struct GeneralData
 	
 };
 ConstantBuffer<VSConstants> vertexconsts:register(b0);
-ConstantBuffer<GeneralData> testLightconsts:register(b3,space0);
+ConstantBuffer<GeneralData> generaldata:register(b3,space0);
 StructuredBuffer<InstanceData> instanceData:register(t1,space1);
 
 struct VSOut
@@ -46,13 +46,13 @@ VSOut main(VSIn input)
 {
     VSOut output;
 
-		const bool useInstanceData = (testLightconsts.useInstanceData == 1.0f);
+		const bool useInstanceData = (generaldata.useInstanceData == 1.0f);
 		//mvp is to be recalculated as PVM,row/column ordering or matrix in hlsl
 		matrix mvpRecal = mul(vertexconsts.projection,vertexconsts.view);
 		matrix modelMat = vertexconsts.model;
 		if(useInstanceData)
 		{
-			uint instanceDataIdx = (uint)testLightconsts.instanceDataidx;
+			uint instanceDataIdx = (uint)generaldata.instanceDataidx;
 			modelMat = instanceData[instanceDataIdx].model;
 		}
 		mvpRecal = mul(mvpRecal,modelMat);

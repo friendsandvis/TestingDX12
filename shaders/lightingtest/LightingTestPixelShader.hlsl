@@ -78,7 +78,7 @@ struct MaterialConstants
 
 ConstantBuffer<MaterialDataGPU> matconsts:register(b1,space0);
 ConstantBuffer<CustomMaterial> customMatconsts:register(b2,space0);
-ConstantBuffer<GeneralData> testLightconsts:register(b3,space0);
+ConstantBuffer<GeneralData> generaldata:register(b3,space0);
 SamplerState simplesampler:register(s0);
 /*struct GeneralConstants
 {
@@ -190,14 +190,14 @@ float4 main(VSOut psin) : SV_TARGET0
 			roughnesscol = textures[mattmp.roughnesstexidx].Sample(simplesampler,uvnew);
 		}
 		//lighting calc
-		bool usedirectionallight = (testLightconsts.usedirectionallight == 1.0f);
-		bool testPointLight = (testLightconsts.testLightType == 0.0f); // 0 is enum value of point light 
-		float numlocallight = testLightconsts.numlocallights;
+		bool usedirectionallight = (generaldata.usedirectionallight == 1.0f);
+		bool testPointLight = (generaldata.testLightType == 0.0f); // 0 is enum value of point light 
+		float numlocallight = generaldata.numlocallights;
 		PointLight locallight_point = GetPointLight(locallights[0]);
 		PointLight locallight_spot = GetSpotLight(locallights[1]);
 		float3 viewPos = customMatconsts.viewPos.xyz;
 		float3 ambientlit = customMatconsts.ambient.xyz * diffusecol.xyz;
-		LightingResult directionalLightingRes = GetDirectionalLightRes(normalize(testLightconsts.lightDir.xyz),testLightconsts.lightCol,lightingInputsCommon);
+		LightingResult directionalLightingRes = GetDirectionalLightRes(normalize(generaldata.lightDir.xyz),generaldata.lightCol,lightingInputsCommon);
 		directionalLightingRes.diffuseRes *= (customMatconsts.diffuse.xyz* diffusecol.xyz);
 		directionalLightingRes.specRes *= (customMatconsts.specular.xyz * roughnesscol.xyz);
 		LightingResult pointLightingRes = GetPointLightRes(locallight_point,lightingInputsCommon);
