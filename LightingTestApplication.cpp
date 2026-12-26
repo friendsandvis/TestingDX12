@@ -288,6 +288,12 @@ void LightingTestApplication::Render()
 		//total instance data count = NUMCUBESTORENDER + 1 plane has it at last hence use NUMCUBESTORENDER asindex
 		m_generalOptions.instanceDataidx = static_cast<float>(PLANEINSTANCEDATAIDX);
 		m_primarycmdlist->SetGraphicsRoot32BitConstants(4, sizeof(m_generalOptions) / 4, &m_generalOptions, 0);
+		//set cusrtommat data for plane
+		{
+			CustomMaterial customMaterialplane = GetCustomMaterialDataDefault();
+			m_primarycmdlist->SetGraphicsRoot32BitConstants(3, sizeof(customMaterialplane) / 4, &customMaterialplane, 0);
+
+		}
 		//render planes
 		{
 			//do not care about plane's internal model mat as we use instance data this just allows passing cam mats via cbv bubber set hence do not need to allow set constants in draw call
@@ -997,4 +1003,18 @@ void LightingTestApplication::BuildLightAreaRepresentationModel(const SpotLight&
 		
 	}
 
+}
+
+LightingTestApplication::CustomMaterial LightingTestApplication::GetCustomMaterialDataDefault()
+{
+	CustomMaterial customMaterialData = {};
+	customMaterialData.ambient = { 1.0f,1.0f,1.0f,1.0f };
+	customMaterialData.usecustomMaterial = 1.0f;
+	customMaterialData.lightingMode = static_cast<unsigned int>(LIGHTINGMODE::COMPLETELIGHTING_BASIC);
+	customMaterialData.useMaterialTextures = 0.0f;
+	customMaterialData.diffuse = XMFLOAT4(0.5f, 0.5f, 0.5f, 1.0f);
+	customMaterialData.specular = XMFLOAT4(1.0f, 1.0f, 1.0f, 1.0f);
+	customMaterialData.specularValue = 32.0f;
+	DirectX::XMStoreFloat4(&customMaterialData.viewPos, m_maincamera.GetCamPos());
+	return customMaterialData;
 }

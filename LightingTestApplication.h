@@ -130,4 +130,5 @@ private:
 	void GetLightAreaRepresentationVerticies(const SpotLight& spotLight, VertexVersion vertVersion, vector<VertexBase*>& outverticies);
 	void BuildLightAreaRepresentationModel(const SpotLight& spotLight,Model& outModel);
 	D3D12_ROOT_PARAMETER BuildBasicCameraDataRootConstantParameterCommon();
+	CustomMaterial GetCustomMaterialDataDefault();
 };
