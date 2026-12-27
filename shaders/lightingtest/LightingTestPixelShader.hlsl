@@ -231,7 +231,7 @@ float4 main(VSOut psin) : SV_TARGET0
 		}
 		*/
 		//bypasslighting output to not include ambient currently simply lighhting from type
-		finallit = ambientlit + finalLightingRes.diffuseRes  + finalLightingRes.specRes;
+		finallit = finalLightingRes.diffuseRes  + finalLightingRes.specRes;
 		float4 finalOut = float4(finallit,1.0f);
 		return finalOut;
 	}
