@@ -171,13 +171,6 @@ void LightingTestApplication::Render()
 			customMaterialsimplelight_cube.lightingMode = static_cast<unsigned int>(LIGHTINGMODE::ALBEDOONLY);
 			DirectX::XMStoreFloat4(&customMaterialsimplelight_cube.viewPos, m_maincamera.GetCamPos());
 			m_primarycmdlist->SetGraphicsRoot32BitConstants(3, sizeof(customMaterialsimplelight_cube) / 4, &customMaterialsimplelight_cube, 0);
-			//general app options set and passed
-			{
-				m_generalOptions.usedirectionallight = m_useDirectionalLighting;
-				m_generalOptions.useInstanceData = 0.0f;
-				m_generalOptions.testlightType = static_cast<float>(m_testLightType);
-				m_primarycmdlist->SetGraphicsRoot32BitConstants(4, sizeof(m_generalOptions) / 4, &m_generalOptions, 0);
-			}
 			//light properties directly passed to material & used representation cube transform
 		}
 		UpdateCamConstBufferForModel(m_cubemodel_simpleLight, camMatData, m_CamConstBuffer_light_Place);
@@ -283,14 +276,22 @@ void LightingTestApplication::Render()
 			m_primarycmdlist->SetGraphicsRoot32BitConstants(4, sizeof(m_generalOptions) / 4, &m_generalOptions, 0);
 		}
 	}*/
+	//setup generaldata and draw plane here
 	{
-		m_generalOptions.useInstanceData = 1.0f;
+		/*m_generalOptions.useInstanceData = 1.0f;
+		//total instance data count = NUMCUBESTORENDER + 1 plane has it at last hence use NUMCUBESTORENDER asindex
+		m_generalOptions.instanceDataidx = static_cast<float>(PLANEINSTANCEDATAIDX);
+		m_generalOptions.usedirectionallight = m_useDirectionalLighting;
+		m_generalOptions.testlightType = static_cast<float>(m_testLightType);*/
+		UpdateGeneralOptionsCommon(m_generalOptions);
 		//total instance data count = NUMCUBESTORENDER + 1 plane has it at last hence use NUMCUBESTORENDER asindex
 		m_generalOptions.instanceDataidx = static_cast<float>(PLANEINSTANCEDATAIDX);
 		m_primarycmdlist->SetGraphicsRoot32BitConstants(4, sizeof(m_generalOptions) / 4, &m_generalOptions, 0);
 		//set cusrtommat data for plane
 		{
 			CustomMaterial customMaterialplane = GetCustomMaterialDataDefault();
+			customMaterialplane.usecustomMaterial = 1.0f;
+			customMaterialplane.useMaterialTextures = 0.0f;
 			m_primarycmdlist->SetGraphicsRoot32BitConstants(3, sizeof(customMaterialplane) / 4, &customMaterialplane, 0);
 
 		}
@@ -1017,4 +1018,12 @@ LightingTestApplication::CustomMaterial LightingTestApplication::GetCustomMateri
 	customMaterialData.specularValue = 32.0f;
 	DirectX::XMStoreFloat4(&customMaterialData.viewPos, m_maincamera.GetCamPos());
 	return customMaterialData;
+}
+
+void LightingTestApplication::UpdateGeneralOptionsCommon(GeneralData& generalOptions)
+{
+	generalOptions.useInstanceData = 1.0f;
+	generalOptions.instanceDataidx = 0.0f;
+	generalOptions.usedirectionallight = m_useDirectionalLighting;
+	generalOptions.testlightType = static_cast<float>(m_testLightType);
 }

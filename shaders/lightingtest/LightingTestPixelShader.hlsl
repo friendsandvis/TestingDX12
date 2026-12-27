@@ -205,6 +205,9 @@ float4 main(VSOut psin) : SV_TARGET0
 		pointLightingRes.diffuseRes *= (customMatconsts.diffuse.xyz* diffusecol.xyz);
 		pointLightingRes.specRes *= (customMatconsts.specular.xyz * roughnesscol.xyz);
 		LightingResult finalLightingRes;
+		finalLightingRes = directionalLightingRes;
+		/*
+		//disable lighting output as point or spot for now
 		if(testPointLight)
 		{
 			finalLightingRes = pointLightingRes;
@@ -212,8 +215,9 @@ float4 main(VSOut psin) : SV_TARGET0
 		else
 		{
 			finalLightingRes = spotLightingRes;
-		}
-		if(usedirectionallight)
+		}*/
+		//bypasslighting output to not include ambient currently simply lighhting from type
+		/*if(usedirectionallight)
 		{
 			finalLightingRes = directionalLightingRes;
 		}
@@ -225,8 +229,11 @@ float4 main(VSOut psin) : SV_TARGET0
 		{
 			finallit = customMatconsts.ambient.xyz;
 		}
+		*/
+		//bypasslighting output to not include ambient currently simply lighhting from type
+		finallit = ambientlit + finalLightingRes.diffuseRes  + finalLightingRes.specRes;
 		float4 finalOut = float4(finallit,1.0f);
-		return float4(0.0f,1.0f,0.0f,1.0f);//finalOut;
+		return finalOut;
 	}
 
 	//float4 diffusecol=textures[mattmp.diffusetexidx].Sample(simplesampler,uvnew);

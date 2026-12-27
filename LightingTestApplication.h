@@ -131,4 +131,5 @@ private:
 	void BuildLightAreaRepresentationModel(const SpotLight& spotLight,Model& outModel);
 	D3D12_ROOT_PARAMETER BuildBasicCameraDataRootConstantParameterCommon();
 	CustomMaterial GetCustomMaterialDataDefault();
+	void UpdateGeneralOptionsCommon(GeneralData& generalOptions);
 };
